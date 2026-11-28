@@ -1,4 +1,4 @@
 #!/bin/bash
-python manage.py collectstatic --noinput
-python manage.py migrate --noinput
-gunicorn mapa_cnat.wsgi:application --bind 0.0.0.0:$PORT
+uv run python manage.py collectstatic --noinput
+uv run python manage.py migrate --noinput
+uv run gunicorn mapa_cnat.wsgi:application --bind 0.0.0.0:$PORT
