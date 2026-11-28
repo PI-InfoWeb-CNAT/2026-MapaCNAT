@@ -24,7 +24,7 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'chave-insegura')
 
 DEBUG = os.environ.get('DJANGO_DEBUG', "False").lower() in ('true', '1', 't')
 
-ALLOWED_HOSTS = ['127.0.0.1', 'mapa-cnat.vercel.app']
+ALLOWED_HOSTS = ['*']
 if DEBUG:
     ALLOWED_HOSTS += ['jailer-anaconda-scrimmage.ngrok-free.dev', 'localhost']
 
