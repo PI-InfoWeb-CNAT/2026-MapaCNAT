@@ -22,10 +22,11 @@ def give_feedback(request: Any):
     if request.method == 'POST':
         rating = request.POST.get('rating')
         comment = request.POST.get('comment')
+        
         Feedback.objects.create(
             rating=rating,
             comment=comment,
-            user=request.user
+            user=request.user if request.user.is_authenticated else None,
         )
 
         context['success'] = True

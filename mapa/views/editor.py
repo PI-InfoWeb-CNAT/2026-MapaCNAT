@@ -20,7 +20,6 @@ import mapa.models.versioning as versioning
 @login_required
 @staff_member_required
 def mapa_editor(request: Any, mapa_id):
-    print("a")
     if not request.user.is_staff:
         template = loader.get_template('404.html')
         return HttpResponse(template.render(), status=404)

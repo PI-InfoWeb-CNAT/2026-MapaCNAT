@@ -2,7 +2,7 @@ const TILE_PX = 512;
 const PAD_PX = 1;
 const BASE_MAX_PX = 2048;
 const LEVEL_BIAS = 0.35;
-const SETTLE_MS = 90;
+const SETTLE_MS = matchMedia("(pointer: coarse)").matches ? 40 : 90;
 const FRAME_BUDGET_MS = 8;
 const FADE_MS = 180;
 
@@ -20,7 +20,9 @@ export class SvgTileEngine {
         maxTiles = 256,
         maxBytes = 256 * 1024 * 1024,
         tileTtlMs = 6000,
+        dpr = 1,
     }) {
+        this.dpr = dpr;
         this.PIXI = PIXI;
         this.container = container;
         this.svgUrl = svgUrl;
@@ -167,7 +169,7 @@ export class SvgTileEngine {
     }
 
     _levelVariant(level) {
-        const dpr = window.devicePixelRatio || 1;
+        const dpr = this.dpr;
         return this._variantFor(2 ** level / dpr);
     }
 
@@ -285,7 +287,7 @@ export class SvgTileEngine {
     _update() {
         if (this._destroyed) return;
         const now = performance.now();
-        const dpr = window.devicePixelRatio || 1;
+        const dpr = this.dpr;
         const zoom = this.container.scale.x || 1;
         const needed = zoom * dpr;
         const { max } = this.getZoomRange();
@@ -307,7 +309,7 @@ export class SvgTileEngine {
             // P1: anel ao redor (e fallback da vista) em nível mais baixo,
             // para quando o usuário arrastar.
             const ringLevel = target - 1 >= this.minLevel ? target - 1 : target;
-            const m = this._grid(ringLevel).tw;
+            const m = this._grid(ringLevel).tw * 2;
             const ring = {
                 minX: view.minX - m, maxX: view.maxX + m,
                 minY: view.minY - m, maxY: view.maxY + m,
