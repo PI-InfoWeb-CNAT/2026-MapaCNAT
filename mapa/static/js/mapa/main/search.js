@@ -147,6 +147,24 @@ export const RouteUI = {
     },
 };
 
+export function isOpen() {
+    return Editor.Route.active || expanded;
+}
+
+export function close() {
+    if (Editor.Route.active) {
+        RouteUI.stop();                         // also collapses the search
+    } else {
+        expanded = false;
+        activeInput = null;
+        search.cancel();
+        currentResults = [];
+        currentQuery = '';
+        renderSearchList();
+        document.activeElement?.blur();
+    }
+}
+
 // título do ponto já escolhido naquele campo (para não buscar o que já foi escolhido)
 function pointTitle(input) {
     if (input === routeOrigin) return Editor.Route.origin?.title;
@@ -331,6 +349,11 @@ export function init() {
     Editor.Route.subscribe((type) => {
         if (type === "nopath") {
             Toasts.toaster.show({ text: 'Nenhum caminho encontrado', category: "error" });
+        }
+    });
+    Editor.Route.subscribe((type) => {
+        if (type === "outofrange") {
+            Toasts.toaster.show({ text: 'Destino fora da área do mapa', category: "error" });
         }
     });
 }

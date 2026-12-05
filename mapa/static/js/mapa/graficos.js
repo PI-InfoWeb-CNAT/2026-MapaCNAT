@@ -611,6 +611,12 @@ export function normalizedToSvg(p) {
     };
 }
 
+export function getMapBounds() {
+    const halfW = imageSize.width / 2;
+    const halfH = imageSize.height / 2;
+    return { minX: -halfW, minY: -halfH, maxX: halfW, maxY: halfH };
+}
+
 export function getVisibleMapBounds() {
     const { width, height } = app.screen;
     return [
@@ -1755,6 +1761,8 @@ export async function main() {
     mapContainer = new PIXI.Container();
     app.stage.addChild(mapContainer);
 
+    const isCoarse = window.matchMedia("(pointer: coarse)").matches;
+
     tiles = new SvgTileEngine({
         container: mapContainer,
         svgUrl: mapImagePath,
@@ -1763,6 +1771,9 @@ export async function main() {
         getZoomRange: () => ({ min: minZoom, max: maxZoom }),
         maxTextureSize: gl?.getParameter(gl.MAX_TEXTURE_SIZE) ?? 4096,
         onUpdate: requestRender,     // o engine deve chamar isto quando uma tile/textura ficar pronta
+        dpr: Math.min(window.devicePixelRatio || 1, MAX_RESOLUTION),
+        maxTiles: isCoarse ? 120 : 256,
+        maxBytes: (isCoarse ? 96 : 256) * 1024 * 1024,
     });
 
     imageSize = await tiles.load(); // { width, height } vindos do SVG
@@ -1975,6 +1986,7 @@ function clampPos() {
 }
 
 function Position(x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     mapContainer.x = x;
     mapContainer.y = y;
     clampPos();

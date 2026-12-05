@@ -487,18 +487,9 @@ class Touch {
     }
 
     static step(e) {
-        if (Graficos.smoothTransform) {
-            return;
-        }
-
+        if (Graficos.smoothTransform) return;
         if (!touching) return;
-        if (e.touches.length == 1) {
-            let touch = e.touches[0];
-            Graficos.setPosition(
-                mapStartX + (touch.clientX - touchX),
-                mapStartY + (touch.clientY - touchY),
-            );
-        }
+
         if (e.touches.length == 2) {
             const a = e.touches[0];
             const b = e.touches[1];

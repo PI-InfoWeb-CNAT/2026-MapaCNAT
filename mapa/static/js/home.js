@@ -24,10 +24,10 @@ document.addEventListener("DOMContentLoaded", () => {
         } else {
             document.body.style.backgroundImage = `
                 radial-gradient(
-                    circle at 150px 250px,
+                    circle at 150px 40vh,
                     rgba(255, 255, 255, 1) 0,
                     rgba(255, 255, 255, .95) 300px,
-                    rgba(255, 255, 255, 0) 600px
+                    rgba(255, 255, 255, 0) 50vw
                 ),
                 url("${background}")
             `;

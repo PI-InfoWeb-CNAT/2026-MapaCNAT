@@ -1995,15 +1995,52 @@ function nearestNodeId(coordinate, nodes) {
     return best;
 }
 
+function mapBounds() {
+    return Graficos.getMapBounds();
+}
+
+export function isInMap(p) {
+    const b = getMapBounds();
+    return p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY;
+}
+
+function inMap(p) {
+    const b = mapBounds();
+    return p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY;
+}
+
 function findRoute(fromPlace, toPlace) {
+    const from = fromPlace.coordinate.getIn("normal");
+    const to = toPlace.coordinate.getIn("normal");
+    if (!inMap(from) || !inMap(to)) return null;
+
     const edges = [];
     const nodes = {};
 
-    // só entram referências que têm conexão, então o nó mais próximo nunca é um nó isolado
+    // 1. Normal connections, skipping anything that touches a point outside the map
     for (const conn of Object.values(Connections.connections)) {
+        const a = conn.start.coordinate.getIn("normal");
+        const b = conn.end.coordinate.getIn("normal");
+        if (!inMap(a) || !inMap(b)) continue;
+
         edges.push([conn.start.id, conn.end.id]);
-        nodes[conn.start.id] = conn.start.coordinate.getIn("normal");
-        nodes[conn.end.id] = conn.end.coordinate.getIn("normal");
+        nodes[conn.start.id] = a;
+        nodes[conn.end.id] = b;
+    }
+
+    // 2. Entrances of the same building are all connected to each other.
+    //    Only entrances that are already in the graph are used, so we never
+    //    add an isolated node that nearestNodeId could pick by mistake.
+    for (const building of Object.values(Buildings.buildings)) {          // assumption: adjust to your iterator
+        const ids = building.entrances
+            .map(e => e?.id ?? e)                       // works for references or raw ids
+            .filter(id => id in nodes);
+
+        for (let i = 0; i < ids.length; i++) {
+            for (let j = i + 1; j < ids.length; j++) {
+                edges.push([ids[i], ids[j]]);
+            }
+        }
     }
 
     const startId = nearestNodeId(fromPlace.coordinate, nodes);
@@ -2011,7 +2048,12 @@ function findRoute(fromPlace, toPlace) {
     if (startId === null || goalId === null) return null;
 
     const ids = getShortestPath(edges, nodes, startId, goalId);
-    return ids ? ids.map(id => Referencer.references[id]) : null;
+    if (!ids) return null;
+
+    // Final safety net: reject the route if any step lands outside the map
+    if (ids.some(id => !inMap(nodes[id]))) return null;
+
+    return ids.map(id => Referencer.references[id]);
 }
 
 export class Route {
@@ -2027,7 +2069,6 @@ export class Route {
     static _frame = 0;
     static _lastSelf = null;
 
-    /** fn(tipo, Route): tipos emitidos: "nopath" */
     static subscribe(fn) {
         this._listeners.add(fn);
         return () => this._listeners.delete(fn);
@@ -2072,10 +2113,22 @@ export class Route {
         this._syncTracking();
     }
 
+    static _selfOutOfRange() {
+        const involvesSelf = this.origin?.self || this.destination?.self;
+        if (!involvesSelf) return false;
+        return !isInMap(Self.coordinate.getIn("normal"));
+    }
+
     static _compute(silent) {
         this.points = [];
 
         if (this.active && this.origin && this.destination) {
+            if (this._selfOutOfRange()) {
+                if (!silent) this._emit("outofrange");
+                this.redraw();
+                return;
+            }
+
             const path = findRoute(this.origin.ref, this.destination.ref);
 
             if (path) {

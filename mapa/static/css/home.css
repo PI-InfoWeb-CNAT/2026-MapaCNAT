@@ -41,11 +41,12 @@ body::before {
     z-index: -1;
 
     background-image:
-        radial-gradient(
-            circle at 150px 250px,
-            rgba(255, 255, 255, 1) 0,
-            rgba(255, 255, 255, .95) 300px,
-            rgba(255, 255, 255, 0) 600px
+        linear-gradient(
+            to right,
+            rgba(255, 255, 255, .96) 0,
+            rgba(255, 255, 255, .92) 35%,
+            rgba(255, 255, 255, .55) 55%,
+            rgba(255, 255, 255, 0) 80%
         ),
         var(--home-background);
 
@@ -240,18 +241,84 @@ footer {
 
 /* Tablets */
 
+@media (min-width: 1600px) {
+    :root {
+        --page-margin: 80px;
+    }
+
+    header img {
+        width: 380px;
+    }
+
+    #autenticar {
+        gap: 16px;
+    }
+
+    #autenticar .botao {
+        font-size: 1.2rem;
+    }
+
+    .hero {
+        width: min(100%, 760px);
+    }
+
+    .hero h1 {
+        max-width: 720px;
+        margin-bottom: 28px;
+        font-size: 3.6rem;
+    }
+
+    .hero p {
+        max-width: 640px;
+        margin-bottom: 48px;
+        font-size: 1.5rem;
+    }
+
+    .explorar {
+        min-width: 300px;
+        min-height: 72px;
+        font-size: 1.4rem;
+    }
+
+    footer {
+        min-height: 88px;
+    }
+
+    .footer-info {
+        font-size: 1.15rem;
+    }
+
+    .footer-logos {
+        gap: 36px;
+    }
+
+    .footer-logos a {
+        font-size: 2.4rem;
+    }
+
+    .logo-diatinf {
+        height: 52px;
+        max-width: 160px;
+    }
+}
+
 @media (max-width: 768px) {
     :root {
         --page-margin: 25px;
+    }
+
+    main {
+        align-items: flex-start;
+        padding-top: 12px;
     }
 
     body::before {
         background-image:
             linear-gradient(
                 to bottom,
-                rgba(255, 255, 255, 1) 0,
-                rgba(255, 255, 255, .92) 180px,
-                rgba(255, 255, 255, .15) 600px
+                rgba(255, 255, 255, .96) 0,
+                rgba(255, 255, 255, .92) 60%,
+                rgba(255, 255, 255, .75) 100%
             ),
             var(--home-background);
 
@@ -265,6 +332,11 @@ footer {
 
     .hero {
         width: min(100%, 450px);
+    }
+    .hero::before {
+        inset: -24px -30px -40px;   /* top, sides, bottom */
+        background: rgba(255, 255, 255, .94);
+        filter: blur(24px);
     }
 
     footer {

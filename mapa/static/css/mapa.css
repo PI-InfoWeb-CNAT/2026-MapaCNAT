@@ -661,12 +661,20 @@ header {
     color: var(--gray-500);
 }
 
-/* view mode (main page): read-only card over the image */
-#banner.banner-view .image-upload-wrapper {
-    z-index: 0;
-    height: 240px;
+#banner.banner-view .image-upload-wrapper,
+#banner.banner-view .banner-image-container {
+    flex: 1 0 240px;         /* min 240px, grows into the blank space */
+    height: auto;
+    min-height: 240px;
     background-color: var(--map-bg);
     cursor: default;
+}
+
+#banner.banner-view {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;          /* fills the height of its article / bottom sheet */
+    min-height: 0;
 }
 
 #banner.banner-view .image-upload-wrapper:hover {
@@ -698,6 +706,11 @@ header {
     overflow: hidden;
     line-height: 1.6;
     cursor: default;
+}
+
+
+#banner.banner-view .banner-form {
+    flex: 1 0 auto;          /* at least as tall as its content, grows to fill the banner */
 }
 
 /* the description grows with its text where supported */
@@ -1398,6 +1411,9 @@ header {
    9. Responsive (mobile)
    ========================================================================== */
 
+.sheet-grabber { display: none; }
+@media (max-width: 700px) { .sheet-grabber { display: block; } }
+
 @media (max-width: 700px) {
     :root {
         --sheet-height: min(calc(var(--app-height) * 0.6), 520px);
@@ -1435,10 +1451,55 @@ header {
         bottom: 0;
         z-index: 5;
         flex: none;
-        height: var(--sheet-height);
+        height: var(--sheet-h, var(--sheet-height));
         margin-right: 0;
+        transition:
+            transform var(--duration-base) ease,
+            visibility var(--duration-base),
+            height var(--duration-base) ease;
+    }
+
+    #screen-ui.main-ui.dragging { transition: none; }                 /* follows the finger */
+    #screen-ui.main-ui.no-h-anim {                                    /* opening: slide only */
         transition: transform var(--duration-base) ease, visibility var(--duration-base);
     }
+
+    /* the text only scrolls when fully open */
+    #screen-ui.main-ui:not([data-sheet="full"]) #banner { overflow-y: hidden; }
+    #screen-ui.main-ui[data-sheet="full"] #banner {
+        padding-top: var(--safe-top);
+        border-radius: 0;
+    }
+
+    /* small: just title + actions */
+    #screen-ui.main-ui[data-sheet="small"] :is(
+        .image-upload-wrapper, .banner-image-container, .banner-divider, .banner-section
+    ) { display: none !important; }
+    #screen-ui.main-ui[data-sheet="small"] #banner.banner-view .banner-content {
+        margin-top: 0;
+        padding-top: 28px;
+    }
+
+    /* handle */
+    .sheet-grabber {
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        z-index: 5;
+        width: 40px;
+        height: 5px;
+        margin-left: -20px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.9);
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
+    }
+    #screen-ui.main-ui[data-sheet="small"] .sheet-grabber { background: var(--gray-300); box-shadow: none; }
+
+    /* compass rides on top of the sheet, but never above its "open" height, and hides when full */
+    #app-layout:has(#screen-ui.main-ui:not(.hidden)) #map-container #orientation {
+        bottom: calc(var(--body-margin) + min(var(--sheet-visible, var(--sheet-height)), var(--sheet-height)));
+    }
+    html[data-sheet="full"] #orientation { opacity: 0; pointer-events: none; }
 
     #screen-ui.main-ui.hidden {
         margin-right: 0;
@@ -1453,18 +1514,20 @@ header {
         filter: drop-shadow(0 -2px 8px rgba(0, 0, 0, 0.25));
     }
 
-    #banner.banner-view .image-upload-wrapper {
-        height: 160px;
+    #banner.banner-view .image-upload-wrapper,
+    #banner.banner-view .banner-image-container {
+        flex-basis: 160px;
+        min-height: 160px;
     }
 
     #banner.banner-view .banner-content {
         padding: 20px 16px 24px;
     }
 
-    /* compass rides above the sheet (the sheet's height already covers the safe area) */
+    /* compass rides above the sheet (the sheet's height already covers the safe area)
     #app-layout:has(#screen-ui.main-ui:not(.hidden)) #map-container #orientation {
         bottom: calc(var(--body-margin) + var(--sheet-height));
-    }
+    } */
 
     /* "you are here" tab */
     #user-tab {

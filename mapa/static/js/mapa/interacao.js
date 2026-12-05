@@ -10,6 +10,8 @@ import * as Banner from './editor/banner.js';
 import * as Persistence from './persistence.js';
 import * as Search from './main/search.js';
 import * as PointerInput from './pointer.js';
+import * as Sheet from './sheet.js';
+import * as BackStack from './backstack.js';
 import {
     EditorModes, editorMode, bannerHeld, bannerState, Actions,
     clearAllSplitPreviews, setCursor, syncHandles,
@@ -518,6 +520,18 @@ export async function addListeners(map) {
         const backdrop = document.getElementById("sidebar-backdrop");
 
         Banner.init();
+        Sheet.init();
+        BackStack.init();
+        BackStack.register({                       // 1st: the banner
+            isOpen: () => !document.getElementById('screen-ui').classList.contains('hidden'),
+            close: () => Actions.closeBanner(),
+            watch: [document.getElementById('screen-ui')],
+        });
+        BackStack.register({                       // 2nd: the search bar / route card
+            isOpen: Search.isOpen,
+            close: Search.close,
+            watch: [document.getElementById('search')],
+        });
         Search.init();
 
         const response = await fetch(defaultImage);
