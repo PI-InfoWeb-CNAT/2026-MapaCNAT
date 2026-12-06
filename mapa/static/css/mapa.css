@@ -501,12 +501,57 @@ header {
     border-radius: 50%;
 }
 
-/* main page: sits above the OS nav bar, and rides on top of the user tab when open
-   (--user-tab-height already includes the safe-area padding, hence max()) */
-#map-container #orientation {
+#map-container #map-controls {
     position: absolute;
+    right: calc(var(--body-margin) + var(--safe-right));
     bottom: calc(var(--body-margin) + max(var(--safe-bottom), var(--user-tab-height)));
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
     transition: bottom var(--duration-base) ease;
+}
+
+/* inside the container, the compass is a normal flex child (the editor keeps the base #orientation rule) */
+#map-controls #orientation {
+    position: static;
+}
+
+#locate-me {
+    border-radius: 50%;
+    color: var(--dark-green-main);
+    transition: background-color var(--duration-fast), color var(--duration-fast);
+}
+
+#locate-me:hover {
+    background-color: var(--gray-50);
+}
+
+#locate-me:focus-visible {
+    outline: 3px solid var(--green-focus);
+    outline-offset: 2px;
+}
+
+/* states set from JS */
+#locate-me.is-tracking {                      /* location on and the camera is following */
+    background-color: var(--dark-green-main);
+    color: var(--white);
+}
+
+#locate-me.is-searching i {                   /* waiting for the first fix */
+    animation: locate-pulse 1s ease-in-out infinite;
+}
+
+#locate-me.is-off {                           /* permission denied / unavailable */
+    color: var(--gray-500);
+}
+
+@keyframes locate-pulse {
+    50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #locate-me.is-searching i { animation: none; }
 }
 
 #orientation img {
@@ -1495,10 +1540,15 @@ header {
     }
     #screen-ui.main-ui[data-sheet="small"] .sheet-grabber { background: var(--gray-300); box-shadow: none; }
 
-    /* compass rides on top of the sheet, but never above its "open" height, and hides when full */
+    #app-layout:has(#screen-ui.main-ui:not(.hidden)) #map-container #map-controls {
+        bottom: calc(var(--body-margin) + min(var(--sheet-visible, var(--sheet-height)), var(--sheet-height)));
+    }
     #app-layout:has(#screen-ui.main-ui:not(.hidden)) #map-container #orientation {
         bottom: calc(var(--body-margin) + min(var(--sheet-visible, var(--sheet-height)), var(--sheet-height)));
     }
+    
+    html[data-sheet="full"] #map-controls { opacity: 0; pointer-events: none; }
+    
     html[data-sheet="full"] #orientation { opacity: 0; pointer-events: none; }
 
     #screen-ui.main-ui.hidden {

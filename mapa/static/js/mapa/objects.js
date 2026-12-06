@@ -2000,7 +2000,7 @@ function mapBounds() {
 }
 
 export function isInMap(p) {
-    const b = getMapBounds();
+    const b = Graficos.getMapBounds();
     return p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY;
 }
 

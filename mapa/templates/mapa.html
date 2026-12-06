@@ -85,7 +85,12 @@
 
         <div id="map"></div>
 
-        <button class="padding icon" id="orientation"><img src="{% static 'img/compass.png' %}" alt="Bússola"></button>
+        <div id="map-controls">
+            <button type="button" class="padding icon" id="locate-me" aria-label="Ir para a minha localização">
+                <i class="fa-solid fa-location-crosshairs"></i>
+            </button>
+            <button class="padding icon" id="orientation"><img src="{% static 'img/compass.png' %}" alt="Bússola"></button>
+        </div>
 
         <div id="user-tab" class="collapsed">
             <img id="user-avatar" src="{% static 'img/default-user.png' %}" alt="Foto do usuário">

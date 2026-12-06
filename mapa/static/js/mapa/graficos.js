@@ -1977,7 +1977,6 @@ function clampPos() {
     if (tabMode === "buildings") return;
     const v = viewport;
 
-    // 0 em minZoom (sempre centralizado) → 1 um pouco acima dele (folga original)
     const t = minZoom > 0 ? (zoom / minZoom - 1) / SLACK_RAMP : 1;
     const slack = Math.min(Math.max(t, 0), 1);
 

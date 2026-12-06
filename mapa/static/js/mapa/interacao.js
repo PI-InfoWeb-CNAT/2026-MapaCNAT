@@ -514,6 +514,7 @@ export async function addListeners(map) {
 
     if (page == "main") {
         const orientationBtn = document.getElementById("orientation");
+        const locateBtn = document.getElementById("locate-me");
         const optionsBtn = document.getElementById("options");
         const closeBtn = document.getElementById("close-sidebar");
         const sidebar = document.getElementById("sidebar");
@@ -543,6 +544,33 @@ export async function addListeners(map) {
         const closeMenu = () => deactivateList([sidebar, backdrop]);
 
         orientationBtn.addEventListener('click', () => Graficos.smoothRotation(0));
+        locateBtn.addEventListener('click', async () => {
+            const status = await Localizacao.requestLocation();
+            if (status === "granted") {
+                let geocoords = Localizacao.mapToGeographical(Editor.Self.coordinate.getIn("normal"));
+
+                Editor.isInMap(geocoords[0], geocoords[1], (inside) => {
+                    if (!inside) {
+                        Toasts.toaster.show({ text: "Você está fora do mapa.", category: "error" });
+                        return;
+                    }
+                });
+
+                if (!Array.isArray(geocoords) || !Number.isFinite(geocoords[0]) || !Number.isFinite(geocoords[1])) {
+                    Toasts.toaster.show({ text: "Falha ao comparilhar.", category: "error" });
+                    return;
+                }
+
+                goToPlace({ coordinate: Editor.Self.coordinate }, 2);
+            }
+            else {
+                if (status === 'denied') {
+                    Toasts.toaster.show({ text: deniedText, category: "error" });
+                } else if (status !== 'dismissed') {
+                    Toasts.toaster.show({ text: 'Não foi possível obter sua localização.', category: "error" });
+                }
+            }
+        });
         optionsBtn.addEventListener('click', () => activateList([sidebar, backdrop]));
         closeBtn.addEventListener('click', closeMenu);
         backdrop.addEventListener('click', closeMenu);
