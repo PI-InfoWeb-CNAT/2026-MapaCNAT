@@ -9,8 +9,8 @@ from django.shortcuts import get_object_or_404
 
 def mapa_view(request: Any, mapa_id):
     mapa = get_object_or_404(Mapa, pk=mapa_id)
-
-    if not mapa.public:
+    
+    if not mapa.public == "publico":
         template = loader.get_template('mapa-manutencao.html')
         return HttpResponse(template.render())    
 
