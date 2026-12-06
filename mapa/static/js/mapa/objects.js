@@ -138,6 +138,7 @@ export function buildPayload() {
 
         payload.banners[id] = {
             image: hasFile ? banner.image.name : null,
+            keepImage: hasFile ? null : (banner.imageRef || null),
             title: banner.title,
             description: banner.description,
             alias: banner.titleAlias,
@@ -3428,8 +3429,10 @@ export class Banner {
         this.title = "";
         this.titleAlias = [];
         this.description = "";
-        this.image = false;
+        this.image = false;      // File picked in this session
+        this.imageUrl = "";      // image already on the server
+        this.imageRef = null;    // its sha256, sent back as keepImage on save
         this.priority = 1;
-        this.mode = "";          // data of the non-main tabs, by id
+        this.mode = "";
     }
 }

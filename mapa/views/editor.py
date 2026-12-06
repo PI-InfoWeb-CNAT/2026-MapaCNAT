@@ -131,10 +131,20 @@ def apply_map_data(mapa, data, get_image):
                     local_fim=end_ref,
                 )
 
-def _files_getter(request):
+def _files_getter(request, mapa, data):
+    keep = {i.get("keepImage") for i in data.get("banners", {}).values() if i.get("keepImage")}
+    kept = {}
+    if keep:
+        rows = (Banner.objects.filter(mapa=mapa, imagem_sha256__in=keep)
+                .only("imagem_sha256", "imagem_blob", "imagem_mime_type"))
+        for b in rows:                  # filtered by mapa, so another map's image can't be claimed
+            kept.setdefault(b.imagem_sha256, (bytes(b.imagem_blob), b.imagem_mime_type or "image/png"))
+
     def get(banner_id, info):
         f = request.FILES.get(f"file_{banner_id}")
-        return (f.read(), f.content_type or "image/png") if f else None
+        if f:
+            return (f.read(), f.content_type or "image/png")
+        return kept.get(info.get("keepImage"))
     return get
 
 @login_required
@@ -162,7 +172,7 @@ def mapa_editor_data(request: Any, mapa_id):
         with transaction.atomic():
             Mapa.objects.select_for_update().get(pk=mapa.pk)
             versioning.snapshot_before_overwrite(mapa, request.user, data)
-            apply_map_data(mapa, data, _files_getter(request))
+            apply_map_data(mapa, data, _files_getter(request, mapa, data))
 
         return JsonResponse({"status": "success"})
     except Exception as e:
@@ -253,6 +263,18 @@ def get_banner_image(request, banner_id):
         content_type=banner.imagem_mime_type or 'image/png'
     )
 
+@require_GET
+def get_banner_image_sha(request, mapa_id, sha):
+    banner = (Banner.objects
+              .filter(mapa_id=mapa_id, imagem_sha256=sha)
+              .only("imagem_blob", "imagem_mime_type")
+              .first())
+    if not banner or not banner.imagem_blob:
+        raise Http404("Image does not exist")
+    resp = HttpResponse(bytes(banner.imagem_blob),
+                        content_type=banner.imagem_mime_type or "image/png")
+    resp["Cache-Control"] = "public, max-age=31536000, immutable"
+    return resp
 
 def export_db_to_json(mapa, request=None, image_url=None):
     banners_dict = {}
@@ -263,9 +285,13 @@ def export_db_to_json(mapa, request=None, image_url=None):
         banner_id_str = str(banner.id)
 
         if banner.imagem_mime_type:
-            if image_url:                      # snapshots: store the sha
+            if image_url:                                   # snapshots: unchanged
                 url = image_url(banner)
-            else:
+            elif banner.imagem_sha256:
+                url = reverse('banner_image_sha', args=[mapa.pk, banner.imagem_sha256])
+                if request:
+                    url = request.build_absolute_uri(url)
+            else:                                           # legacy rows without sha
                 url = reverse('banner_image', args=[banner.id])
                 if request:
                     url = request.build_absolute_uri(url)
@@ -274,6 +300,7 @@ def export_db_to_json(mapa, request=None, image_url=None):
 
         banners_dict[banner_id_str] = {
             "image": url,
+            "image_sha": banner.imagem_sha256 or None,
             "title": banner.titulo or "",
             "description": banner.descricao or "",
             "alias": banner.name_alias or [],

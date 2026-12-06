@@ -1286,7 +1286,7 @@ export class Actions {
         bannerTabId = obj?.banner?.mode ? obj?.banner?.mode : Editor.BANNER_TABS[bannerIdx].id;
         this.saveBanner();
         hooks.resetDisplayImage();
-        Tools.Holdable.set(obj, "banner", { img: obj.banner.image || false });
+        Tools.Holdable.set(obj, "banner", { img: obj.banner.image || obj.banner.imageUrl || false });
         this.restoreBanner(obj);
         hooks.syncBannerStatus();
         
@@ -1327,7 +1327,13 @@ export class Actions {
         let state = bannerState();
 
         banner.detailed = !!(image || title || description);
-        banner.image = image;
+        if (typeof image === "string") {
+            banner.image = false;              // still the server's image, nothing new to upload
+        } else {
+            banner.image = image;              // File (new or replaced) or false (removed)
+            banner.imageUrl = "";
+            banner.imageRef = null;            // no longer "keep the old one"
+        }
         banner.title = title;
         banner.description = description;
         banner.titleAlias = titleAlias;
@@ -1339,8 +1345,9 @@ export class Actions {
     static restoreBanner(obj) {
         const b = obj.banner;
 
-        if (b.image) {
-            hooks.setDisplayImage(b.image);
+        const src = b.image || b.imageUrl;
+        if (src) {
+            hooks.setDisplayImage(src);
         } else if (page == "main" && defaultImageFile) {
             hooks.showImage(defaultImageFile);
         } else if (page == "main") {

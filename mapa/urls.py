@@ -27,6 +27,7 @@ urlpatterns = [
     
     path('mapa/feedback/', views.give_feedback, name='feedback'),
     path('banner/<int:banner_id>/image/', views.get_banner_image, name='banner_image'),
+    path('mapa/<int:mapa_id>/banner-imagem/<str:sha>/', views.get_banner_image_sha, name='banner_image_sha'),
     path('', views.home, name='home'),
 ]
 

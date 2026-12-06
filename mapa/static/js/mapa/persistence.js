@@ -35,34 +35,47 @@ function generateRandomFileName(mimeType) {
     return `${timestamp}-${randomPart}.${extension}`;
 }
 
-async function urlToFile(url) {
-    if (!url) return null;
-    const response = await fetch(url);
-    const blob = await response.blob();
+const imageCache = new Map();
 
-    const mimeType = blob.type || 'image/png';
-    const filename = generateRandomFileName(mimeType);
-    return new File([blob], filename, { type: mimeType });
+function urlToFile(url) {
+    if (!url) return Promise.resolve(null);
+    if (!imageCache.has(url)) {
+        imageCache.set(url, (async () => {
+            try {
+                const response = await fetch(url);
+                if (!response.ok) return null;
+                const blob = await response.blob();
+                const mimeType = blob.type || 'image/png';
+                return new File([blob], generateRandomFileName(mimeType), { type: mimeType });
+            } catch {
+                return null;   // one broken image no longer breaks the whole load
+            }
+        })());
+    }
+    return imageCache.get(url);
 }
 
-/** Copies the saved banner data onto an object's Banner. */
-async function applyBanner(target, data) {
+/** Synchronous part: text fields only. */
+function applyBanner(target, data) {
     const banner = target.banner;
-    if (data.title) {
-        banner.title = data.title;
-        banner.detailed = true;
-    }
-    if (data.description) {
-        banner.description = data.description;
-        banner.detailed = true;
-    }
+    if (data.title) { banner.title = data.title; banner.detailed = true; }
+    if (data.description) { banner.description = data.description; banner.detailed = true; }
     if (data.alias) banner.titleAlias = data.alias;
     if (data.mode) banner.mode = data.mode;
     if (data.priority) banner.priority = data.priority;
     if (data.image) {
-        banner.image = await urlToFile(data.image);
+        banner.imageUrl = data.image;
+        banner.imageRef = data.image_sha || null;
         banner.detailed = true;
     }
+}
+
+/** Async part: starts the download, returns a promise. */
+function loadBannerImage(target, data) {
+    if (!data.image) return null;
+    return urlToFile(data.image).then((file) => {
+        if (file) target.banner.image = file;
+    });
 }
 
 export async function load() {
@@ -73,6 +86,9 @@ export async function load() {
         const refMap = {};
         const buildMap = {};
 
+        const imageJobs = [];
+        const track = (job) => { if (job) imageJobs.push(job); };
+
         if (data.buildings) {
             for (const key of Object.keys(data.buildings)) {
                 const build = data.buildings[key];
@@ -82,7 +98,10 @@ export async function load() {
                 buildMap[key] = building;
 
                 const banner = data.banners[build.banner];
-                if (banner) await applyBanner(building, banner);
+                if (banner) {
+                    applyBanner(building, banner);
+                    track(loadBannerImage(building, banner));
+                }
 
                 let poly = build.polygon;
                 if (!poly && build.areas) {
@@ -103,7 +122,8 @@ export async function load() {
                 const banner = data.banners[reference.banner];
                 if (!banner) continue;
 
-                await applyBanner(refObject, banner);
+                applyBanner(refObject, banner);
+                track(loadBannerImage(refObject, banner));
                 if (banner.title) refObject.setName(banner.title);
                 refObject.updateGraphics();
             }
@@ -120,6 +140,8 @@ export async function load() {
         for (const build of Object.values(buildMap)) build.rename(build.name);
 
         Graficos.Zoom(Graficos.zoom);
+
+        await Promise.all(imageJobs);
     } catch (error) {
         console.error('Fetch error:', error);
     }
