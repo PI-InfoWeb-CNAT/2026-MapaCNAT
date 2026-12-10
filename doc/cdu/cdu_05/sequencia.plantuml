@@ -1,0 +1,24 @@
+@startuml
+actor Usuario
+participant Interacao
+participant Editor
+participant Construcao
+participant Banner
+
+Usuario -> Interacao: toque()
+Interacao -> Editor: buscaPorPosicao(x: float, y: float)
+Editor -> Construcao: listar()
+Construcao -> Editor: lista de construcoes
+Editor -> Banner: validar(objeto: Construcao)
+Banner -> Editor: bool
+Editor -> Interacao: construcao selecionada
+Interacao -> Banner: exibir(construcao: Construcao)
+Banner -> Interacao
+Interacao -> Usuario: banner aberto
+
+Usuario -> Interacao: toque() no botão de copiar
+Interacao -> Banner: copiarLocalizacao()
+Banner -> Banner: copiar para área de transferência
+Banner -> Interacao
+Interacao -> Usuario: localização copiada
+@enduml

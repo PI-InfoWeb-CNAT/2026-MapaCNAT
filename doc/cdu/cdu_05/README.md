@@ -17,7 +17,7 @@
 
 ## Diagrama de Interação (Sequência ou Comunicação)
 
-> Substituir pela imagem correspondente...
+![tela do mapa](./img/cenario-compartilhar-lugar-0.png)
 
 ## Diagrama de Classes de Projeto
 

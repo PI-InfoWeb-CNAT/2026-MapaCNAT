@@ -6,7 +6,7 @@ from typing import Any
 from mapa.models.banner import Banner
 from mapa.models.mapa import Mapa
 from django.shortcuts import get_object_or_404
-
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 
 def mapa_view(request: Any, mapa_id):
     mapa = get_object_or_404(Mapa, pk=mapa_id)
     
